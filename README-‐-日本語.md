@@ -245,16 +245,20 @@ client.add_headers({"X-Custom-Header" => "value"})
 - `demo/audio_demo.rb` - 音声文字起こし
 
 デモの実行方法：
-
+各種demoファイルの`_ja`を取ると英語版デモが起動します。
+例: `ruby demo/demo.rb`
 ```bash
 # 基本的なチャットデモ
-ruby demo/demo.rb
+ruby demo/demo_ja.rb
 
 # ストリーミングチャットデモ
-ruby demo/stream_demo.rb
+ruby demo/stream_demo_ja.rb
 
 # 音声文字起こし
-ruby demo/audio_demo.rb path/to/audio/file.mp3
+ruby demo/audio_demo_ja.rb path/to/audio/file.mp3
+
+# 音声ファイルが20MBを超える場合
+ruby demo/file_audio_demo_ja.rb path/to/audio/file.mp3
 ```
 
 ## モデル
