@@ -1,33 +1,34 @@
 # Ruby-Gemini
 
-GoogleのGemini API用Rubyクライアントライブラリです。このgemは、Geminiの生成AI機能と対話するためのシンプルで直感的なインターフェースを提供し、他のAIクライアントライブラリと同様のパターンに従っています。
+Google の Gemini API のための Ruby クライアントライブラリです。このgemは、Gemini の生成 AI 機能を操作するためのシンプルで直感的なインターフェースを提供し、他の AI クライアントライブラリと同様のパターンに従っています。
 
-このプロジェクトは[ruby-openai](https://github.com/alexrudall/ruby-openai)に触発されており、GeminiのAIモデルを扱うRuby開発者に、使い慣れた一貫性のある体験を提供することを目指しています。
+このプロジェクトは [ruby-openai](https://github.com/alexrudall/ruby-openai) に触発されており、Gemini の AI モデルを使用する Ruby 開発者に親しみやすく一貫性のある体験を提供することを目指しています。
 
-## 特徴
+## 機能
 
-- Geminiモデルによるテキスト生成
-- 会話履歴を含むチャット機能
+- Gemini モデルによるテキスト生成
+- 会話履歴を持つチャット機能
 - リアルタイムテキスト生成のためのストリーミングレスポンス
 - 音声文字起こし機能
 - チャットアプリケーション用のスレッドとメッセージ管理
-- AIタスク実行のためのRuns管理
+- AI タスク実行のための Runs 管理
+- 生成されたコンテンツへの簡単なアクセスのための便利な Response オブジェクト
 
 ## インストール
 
-アプリケーションのGemfileに以下の行を追加します：
+アプリケーションの Gemfile に次の行を追加します：
 
 ```ruby
 gem 'ruby-gemini'
 ```
 
-そして以下を実行します：
+そして、次を実行します：
 
 ```bash
 $ bundle install
 ```
 
-または自分でインストールします：
+または、自分でインストールする場合は次のようにします：
 
 ```bash
 $ gem install ruby-gemini
@@ -40,7 +41,7 @@ $ gem install ruby-gemini
 ```ruby
 require 'gemini'
 
-# APIキーでクライアントを初期化
+# API キーでクライアントを初期化
 client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
 
 # テキストを生成
@@ -49,10 +50,11 @@ response = client.generate_content(
   model: "gemini-2.0-flash-lite"
 )
 
-# 生成されたコンテンツにアクセス
-if response["candidates"] && !response["candidates"].empty?
-  text = response["candidates"][0]["content"]["parts"][0]["text"]
-  puts text
+# Response オブジェクトを使用して生成されたコンテンツにアクセス
+if response.valid?
+  puts response.text
+else
+  puts "エラー: #{response.error}"
 end
 ```
 
@@ -63,9 +65,9 @@ require 'gemini'
 
 client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
 
-# レスポンスをリアルタイムでストリーミング
+# リアルタイムでレスポンスをストリーミング
 client.generate_content_stream(
-  "Rubyが大好きなプログラマーについての物語を教えて",
+  "Rubyが大好きなプログラマーの話を教えてください",
   model: "gemini-2.0-flash-lite"
 ) do |chunk|
   print chunk
@@ -82,21 +84,27 @@ client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
 
 # 会話コンテンツを作成
 contents = [
-  { role: "user", parts: [{ text: "こんにちは、Rubyについて学ぶことに興味があります。" }] },
-  { role: "model", parts: [{ text: "素晴らしいですね！Rubyは動的で解釈型の言語で..." }] },
-  { role: "user", parts: [{ text: "Rubyが他の言語と異なる点は何ですか？" }] }
+  { role: "user", parts: [{ text: "こんにちは、Rubyを学びたいと思っています。" }] },
+  { role: "model", parts: [{ text: "それは素晴らしいですね！Rubyは動的でインタプリタ型の言語で..." }] },
+  { role: "user", parts: [{ text: "Rubyと他の言語との違いは何ですか？" }] }
 ]
 
-# 会話履歴を含むレスポンスを取得
+# 会話履歴を使用してレスポンスを取得
 response = client.chat(parameters: {
   model: "gemini-2.0-flash-lite",
   contents: contents
 })
 
-# レスポンスを処理
-if response["candidates"] && !response["candidates"].empty?
-  puts response["candidates"][0]["content"]["parts"][0]["text"]
+# Response オブジェクトを使用してレスポンスを処理
+if response.success?
+  puts response.text
+else
+  puts "エラー: #{response.error}"
 end
+
+# その他のレスポンス情報にもアクセス可能
+puts "終了理由: #{response.finish_reason}"
+puts "トークン使用量: #{response.total_tokens}"
 ```
 
 ### システム指示の使用
@@ -106,7 +114,7 @@ require 'gemini'
 
 client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
 
-# モデルの動作に関するシステム指示を設定
+# モデルの動作を指定するためのシステム指示
 system_instruction = "あなたは簡潔なコード例を提供するRubyプログラミングの専門家です。"
 
 # チャットでシステム指示を使用
@@ -116,8 +124,74 @@ response = client.chat(parameters: {
   contents: [{ role: "user", parts: [{ text: "Rubyで簡単なWebサーバーを書くにはどうすればいいですか？" }] }]
 })
 
-puts response["candidates"][0]["content"]["parts"][0]["text"]
+# レスポンスにアクセス
+puts response.text
+
+# 安全上の理由でレスポンスがブロックされたかどうかを確認
+if response.safety_blocked?
+  puts "レスポンスは安全上の考慮によりブロックされました"
+end
 ```
+
+### 画像認識
+
+```ruby
+require 'gemini'
+
+client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
+
+# 画像ファイルを分析（注：直接アップロードの場合、ファイルサイズ制限は20MB）
+response = client.generate_content(
+  [
+    { type: "text", text: "この画像に写っているものを説明してください" },
+    { type: "image_file", image_file: { file_path: "path/to/image.jpg" } }
+  ],
+  model: "gemini-2.0-flash"
+)
+
+# Response オブジェクトを使用して説明にアクセス
+if response.success?
+  puts response.text
+else
+  puts "画像分析に失敗しました: #{response.error}"
+end
+```
+
+20MB以上の画像ファイルの場合は、`files.upload`メソッドを使用する必要があります：
+
+```ruby
+require 'gemini'
+
+client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
+
+# 大きな画像ファイルをアップロード
+file = File.open("path/to/large_image.jpg", "rb")
+upload_result = client.files.upload(file: file)
+# レスポンスからファイルURIと名前を取得
+file_uri = upload_result["file"]["uri"]
+file_name = upload_result["file"]["name"]
+
+# ファイルURIを使用して画像分析
+response = client.generate_content(
+  [
+    { text: "この画像を詳細に説明してください" },
+    { file_data: { mime_type: "image/jpeg", file_uri: file_uri } }
+  ],
+  model: "gemini-2.0-flash"
+)
+
+# Response オブジェクトを使用してレスポンスを処理
+if response.success?
+  puts response.text
+else
+  puts "画像分析に失敗しました: #{response.error}"
+end
+
+# 必要に応じてファイルを削除
+client.files.delete(name: file_name)
+```
+
+より多くの例については、gemに含まれる`demo/vision_demo_ja.rb`と`demo/file_vision_demo_ja.rb`ファイルをご確認ください。
 
 ### 音声文字起こし
 
@@ -126,20 +200,25 @@ require 'gemini'
 
 client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
 
-# 音声ファイルを文字起こし（注：直接アップロードの場合、ファイルサイズ制限は20MB）
+# 音声ファイルの文字起こし（注：直接アップロードの場合、ファイルサイズ制限は20MB）
 response = client.audio.transcribe(
   parameters: {
     model: "gemini-1.5-flash",
     file: File.open("audio_file.mp3", "rb"),
     language: "ja",
-    content_text: "この音声クリップを文字起こししてください"
+    content_text: "この音声を文字起こししてください"
   }
 )
 
-puts response["text"]
+# Response オブジェクトにより文字起こし結果への簡単なアクセスが可能
+if response.success?
+  puts response.text
+else
+  puts "文字起こしに失敗しました: #{response.error}"
+end
 ```
 
-20MBを超える音声ファイルの場合、`files.upload`メソッドを使用する必要があります：
+20MB以上の音声ファイルの場合は、`files.upload`メソッドを使用する必要があります：
 
 ```ruby
 require 'gemini'
@@ -153,7 +232,7 @@ upload_result = client.files.upload(file: file)
 file_uri = upload_result["file"]["uri"]
 file_name = upload_result["file"]["name"]
 
-# ファイルURIを使用して文字起こしを行う
+# ファイルIDを使用して文字起こし
 response = client.audio.transcribe(
   parameters: {
     model: "gemini-1.5-flash",
@@ -162,13 +241,18 @@ response = client.audio.transcribe(
   }
 )
 
-puts response["text"]
+# レスポンスが成功したかを確認し、文字起こし結果を取得
+if response.success?
+  puts response.text
+else
+  puts "文字起こしに失敗しました: #{response.error}"
+end
 
-# 必要に応じて、使用後にファイルを削除
+# 必要に応じてファイルを削除
 client.files.delete(name: file_name)
 ```
 
-より詳細な例については、gemに含まれている`demo/file_audio_demo.rb`ファイルを参照してください。
+より多くの例については、gemに含まれる`demo/file_audio_demo_ja.rb`ファイルをご確認ください。
 
 ## 高度な使用法
 
@@ -194,12 +278,12 @@ message = client.messages.create(
   }
 )
 
-# スレッドでランを実行
+# スレッドでRunを実行
 run = client.runs.create(thread_id: thread_id)
 
-# スレッド内の全メッセージを取得
+# スレッド内のすべてのメッセージを取得
 messages = client.messages.list(thread_id: thread_id)
-puts "\nスレッド内の全メッセージ:"
+puts "\nスレッド内のすべてのメッセージ:"
 messages["data"].each do |msg|
   role = msg["role"]
   content = msg["content"].map { |c| c["text"]["value"] }.join("\n")
@@ -207,9 +291,53 @@ messages["data"].each do |msg|
 end
 ```
 
+### Responseオブジェクトの活用
+
+Responseオブジェクトは、APIレスポンスを操作するための便利なメソッドを提供します：
+
+```ruby
+require 'gemini'
+
+client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
+
+response = client.generate_content(
+  "Rubyプログラミング言語について教えてください",
+  model: "gemini-2.0-flash-lite"
+)
+
+# 基本的なレスポンス情報
+puts "有効なレスポンス？ #{response.valid?}"
+puts "成功？ #{response.success?}"
+
+# テキストコンテンツにアクセス
+puts "テキスト: #{response.text}"
+puts "フォーマット済みテキスト: #{response.formatted_text}"
+
+# 個々のテキストパーツを取得
+puts "テキストパーツ数: #{response.text_parts.size}"
+response.text_parts.each_with_index do |part, i|
+  puts "パート #{i+1}: #{part[0..30]}..." # 各パートの先頭部分を表示
+end
+
+# 最初の候補にアクセス
+puts "最初の候補のロール: #{response.role}"
+
+# トークン使用情報
+puts "プロンプトトークン: #{response.prompt_tokens}"
+puts "生成トークン: #{response.completion_tokens}"
+puts "合計トークン: #{response.total_tokens}"
+
+# 安全性情報
+puts "終了理由: #{response.finish_reason}"
+puts "安全性によりブロックされた？ #{response.safety_blocked?}"
+
+# 高度なニーズのための生データアクセス
+puts "生レスポンスデータあり？ #{!response.raw_data.nil?}"
+```
+
 ### 設定
 
-カスタムオプションでクライアントを設定します：
+クライアントをカスタムオプションで設定：
 
 ```ruby
 require 'gemini'
@@ -240,14 +368,14 @@ client.add_headers({"X-Custom-Header" => "value"})
 
 このgemには、その機能を示すいくつかのデモアプリケーションが含まれています：
 
-- `demo/demo.rb` - 基本的なテキスト生成とチャット
-- `demo/stream_demo.rb` - ストリーミングテキスト生成
-- `demo/audio_demo.rb` - 音声文字起こし
+- `demo/demo_ja.rb` - 基本的なテキスト生成とチャット
+- `demo/stream_demo_ja.rb` - ストリーミングテキスト生成
+- `demo/audio_demo_ja.rb` - 音声文字起こし
+- `demo/vision_demo_ja.rb` - 画像認識
+- `demo/file_vision_demo_ja.rb` - 大きな画像ファイルを使用した画像認識
+- `demo/file_audio_demo_ja.rb` - 大きな音声ファイルを使用した音声文字起こし
 
 デモの実行方法：
-
-各種demoファイルの`_ja`を取ると英語版デモが起動します。
-例: `ruby demo/demo.rb`
 
 ```bash
 # 基本的なチャットデモ
@@ -259,8 +387,14 @@ ruby demo/stream_demo_ja.rb
 # 音声文字起こし
 ruby demo/audio_demo_ja.rb path/to/audio/file.mp3
 
-# 音声ファイルが20MBを超える場合
+# 20MB以上の音声ファイルの文字起こし
 ruby demo/file_audio_demo_ja.rb path/to/audio/file.mp3
+
+# 画像認識
+ruby demo/vision_demo_ja.rb path/to/image/file.jpg
+
+# 大きな画像ファイルを使用した画像認識
+ruby demo/file_vision_demo_ja.rb path/to/image/file.jpg
 ```
 
 ## モデル
@@ -272,7 +406,7 @@ ruby demo/file_audio_demo_ja.rb path/to/audio/file.mp3
 - `gemini-2.0-pro`
 - `gemini-1.5-flash`
 
-## 要件
+## 必要条件
 
 - Ruby 3.0以上
 - Faraday 2.0以上
@@ -281,11 +415,11 @@ ruby demo/file_audio_demo_ja.rb path/to/audio/file.mp3
 ## 貢献
 
 1. フォークする
-2. フィーチャーブランチを作成する（`git checkout -b my-new-feature`）
+2. 機能ブランチを作成する（`git checkout -b my-new-feature`）
 3. 変更をコミットする（`git commit -am 'Add some feature'`）
 4. ブランチにプッシュする（`git push origin my-new-feature`）
 5. 新しいプルリクエストを作成する
 
 ## ライセンス
 
-このgemは[[MITライセンス](https://opensource.org/licenses/MIT)](https://opensource.org/licenses/MIT)の条件に基づくオープンソースとして利用できます。
+このgemは[[MITライセンス](https://opensource.org/licenses/MIT)](https://opensource.org/licenses/MIT)の下でオープンソースとして利用可能です。
