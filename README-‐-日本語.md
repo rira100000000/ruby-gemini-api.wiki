@@ -193,6 +193,55 @@ client.files.delete(name: file_name)
 
 より多くの例については、gemに含まれる`demo/vision_demo_ja.rb`と`demo/file_vision_demo_ja.rb`ファイルをご確認ください。
 
+### 画像生成
+
+```ruby
+require 'gemini'
+
+client = Gemini::Client.new(ENV['GEMINI_API_KEY'])
+
+# Gemini 2.0を使用して画像を生成
+response = client.images.generate(
+  parameters: {
+    prompt: "夕日に照らされた海と帆船の風景",
+    model: "gemini-2.0-flash-exp-image-generation",
+    size: "16:9"
+  }
+)
+
+# 生成された画像を保存
+if response.success? && !response.images.empty?
+  filepath = "generated_image.png"
+  response.save_image(filepath)
+  puts "画像を保存しました: #{filepath}"
+else
+  puts "画像生成に失敗しました: #{response.error}"
+end
+```
+
+Imagen 3モデルも利用可能です（注意：この機能はまだ完全にテストされていません）：
+
+```ruby
+# Imagen 3を使用して複数の画像を生成
+response = client.images.generate(
+  parameters: {
+    prompt: "空飛ぶ車と高層ビルのある未来都市",
+    model: "imagen-3.0-generate-002",
+    size: "1:1",
+    n: 4  # 4枚の画像を生成
+  }
+)
+
+# すべての生成画像を保存
+if response.success? && !response.images.empty?
+  filepaths = response.images.map.with_index { |_, i| "imagen_#{i+1}.png" }
+  saved_files = response.save_images(filepaths)
+  saved_files.each { |f| puts "画像を保存しました: #{f}" if f }
+end
+```
+
+完全な例については、gemに含まれる`demo/image_generation_demo_ja.rb`ファイルを参照してください。
+
 ### 音声文字起こし
 
 ```ruby
