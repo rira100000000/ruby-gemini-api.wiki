@@ -421,6 +421,7 @@ client.add_headers({"X-Custom-Header" => "value"})
 - `demo/stream_demo_ja.rb` - ストリーミングテキスト生成
 - `demo/audio_demo_ja.rb` - 音声文字起こし
 - `demo/vision_demo_ja.rb` - 画像認識
+- `demo/image_generation_demo.rb` - 画像生成
 - `demo/file_vision_demo_ja.rb` - 大きな画像ファイルを使用した画像認識
 - `demo/file_audio_demo_ja.rb` - 大きな音声ファイルを使用した音声文字起こし
 
@@ -444,6 +445,10 @@ ruby demo/vision_demo_ja.rb path/to/image/file.jpg
 
 # 大きな画像ファイルを使用した画像認識
 ruby demo/file_vision_demo_ja.rb path/to/image/file.jpg
+
+# 画像生成
+ruby demo/image_generation_demo_ja.rb
+
 ```
 
 ## モデル
